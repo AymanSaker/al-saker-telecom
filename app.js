@@ -29,4 +29,7 @@ async function renderCustomers(q){const cs=(await allFrom('customers')).sort((a,
 $('customersSearch').addEventListener('input',e=>renderCustomers(e.target.value));
 async function refreshStats(){const ds=await allFrom('devices');$('deviceCount').textContent=ds.filter(d=>d.status==='صيانة').length;$('todayCount').textContent=ds.filter(d=>d.receivedDate===localDate()).length;}
 async function start(){db=await openDB();$('todayLabel').textContent=new Date().toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long'});await refreshStats();if('serviceWorker'in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('./sw.js').catch(console.warn);}}
-start().catch(err=>{console.error(err);alert('تعذر تشغيل قاعدة البيانات المحلية في هذا المتصفح.');});
+start().catch(err=>{
+  console.error('Database startup error:',err);
+  alert('خطأ قاعدة البيانات:\nالنوع: '+(err.name||'Unknown')+'\nالتفاصيل: '+(err.message||String(err)));
+});

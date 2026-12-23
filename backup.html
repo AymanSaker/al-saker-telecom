@@ -1,0 +1,136 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AL Saker - النسخ الاحتياطي</title>
+<style>
+body{font-family:Tahoma,Arial;background:#0b1220;color:#eaf0f8;padding:22px;line-height:1.8}
+main{max-width:600px;margin:35px auto;background:#142136;padding:22px;border-radius:16px}
+button{width:100%;padding:15px;background:#2784e8;color:white;border:0;border-radius:10px;font-size:16px;margin-top:18px}
+#status{margin-top:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+small{color:#91a2b9}
+</style>
+</head>
+<body>
+<main>
+<h2>AL Saker Telecom</h2>
+<h3>استعادة نسخة احتياطية من قاعدة البيانات</h3>
+<p>هذه الصفحة تقرأ قاعدة البيانات الموجودة فقط، ولا تعدّل أو تحذف أي سجل.</p>
+<button id="backup">فحص قاعدة البيانات وتصدير نسخة</button>
+<div id="status">جاهز للفحص.</div>
+<small>لا تغلق الصفحة أثناء عملية التصدير.</small>
+</main>
+<script>
+const DB_NAME = 'alSakerTelecom';
+const statusBox = document.getElementById('status');
+
+function show(message) {
+  statusBox.textContent = message;
+}
+
+document.getElementById('backup').addEventListener('click', async () => {
+  const button = document.getElementById('backup');
+  button.disabled = true;
+
+  try {
+    if (!indexedDB.databases) {
+      throw new Error('هذا المتصفح لا يدعم الفحص الآمن لقائمة قواعد البيانات. لم يتم فتح أو إنشاء أي قاعدة.');
+    }
+
+    show('جارٍ التحقق من وجود قاعدة البيانات...');
+
+    const databases = await indexedDB.databases();
+    const info = databases.find(x => x.name === DB_NAME);
+
+    if (!info || !info.version) {
+      throw new Error('لم يتم العثور على قاعدة البيانات المطلوبة. لم يتم إنشاء قاعدة جديدة.');
+    }
+
+    show('تم العثور على قاعدة البيانات. جارٍ فتحها للقراءة فقط...');
+
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, info.version);
+
+      request.onupgradeneeded = () => {
+        request.transaction.abort();
+        reject(new Error('تغير إصدار قاعدة البيانات أثناء الفحص. أوقفنا العملية دون تعديلها.'));
+      };
+
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+      request.onblocked = () => reject(new Error('قاعدة البيانات مشغولة. أغلق التبويبات الأخرى للموقع وحاول لاحقاً.'));
+    });
+
+    try {
+      const stores = ['devices', 'customers'];
+      const available = stores.filter(s => db.objectStoreNames.contains(s));
+
+      if (!available.length) {
+        throw new Error('لم يتم العثور على جداول الأجهزة أو الزبائن.');
+      }
+
+      const tx = db.transaction(available, 'readonly');
+      const result = {};
+
+      const reads = available.map(store => new Promise((resolve, reject) => {
+        const req = tx.objectStore(store).getAll();
+        req.onsuccess = () => {
+          result[store] = req.result;
+          resolve();
+        };
+        req.onerror = () => reject(req.error);
+      }));
+
+      await Promise.all(reads);
+
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error('تم إيقاف القراءة.'));
+      });
+
+      const backup = {
+        database: DB_NAME,
+        version: db.version,
+        exportedAt: new Date().toISOString(),
+        stores: result
+      };
+
+      const blob = new Blob(
+        [JSON.stringify(backup, null, 2)],
+        {type: 'application/json'}
+      );
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'AL-Saker-Database-Backup.json';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+
+      show(
+        'اكتمل التصدير بنجاح.\n' +
+        'إصدار قاعدة البيانات: ' + db.version + '\n' +
+        'عدد الأجهزة: ' + (result.devices || []).length + '\n' +
+        'عدد حسابات الزبائن: ' + (result.customers || []).length + '\n' +
+        'احتفظ بملف JSON في مكان آمن.'
+      );
+    } finally {
+      db.close();
+    }
+
+  } catch (error) {
+    console.error(error);
+    show('تعذر إكمال النسخ الاحتياطي:\n' + (error.message || error));
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

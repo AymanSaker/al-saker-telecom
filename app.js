@@ -1,6 +1,6 @@
 
 const DB_NAME = 'alSakerTelecom';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 let db;
 let selectedCustomer = null;
@@ -36,7 +36,34 @@ function openDB() {
         customers.createIndex('phone', 'phone');
       }
     };
+    
+// مخزن فواتير الصيانة
+if (!d.objectStoreNames.contains('invoices')) {
+  const invoices = d.createObjectStore('invoices', {
+    keyPath: 'id',
+    autoIncrement: true
+  });
 
+  invoices.createIndex('customerId', 'customerId');
+  invoices.createIndex('deviceId', 'deviceId');
+  invoices.createIndex('date', 'date');
+  invoices.createIndex('invoiceNumber', 'invoiceNumber', {
+    unique: true
+  });
+}
+
+// مخزن دفعات الزبائن
+if (!d.objectStoreNames.contains('payments')) {
+  const payments = d.createObjectStore('payments', {
+    keyPath: 'id',
+    autoIncrement: true
+  });
+
+  payments.createIndex('customerId', 'customerId');
+  payments.createIndex('invoiceId', 'invoiceId');
+  payments.createIndex('date', 'date');
+  payments.createIndex('type', 'type');
+}
     req.onsuccess = async () => {
       db = req.result;
       try {

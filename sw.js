@@ -1,5 +1,5 @@
 
-const CACHE = 'al-saker-shell-v6';
+const CACHE = 'al-saker-shell-v7';
 
 const FILES = [
   './',

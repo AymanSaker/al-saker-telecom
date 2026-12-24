@@ -8,6 +8,9 @@ let creatingCustomer = false;
 let viewingCustomerId = null;
 
 const $ = id => document.getElementById(id);
+const money = value => Number(value || 0).toLocaleString('en-US', {
+  maximumFractionDigits: 2
+});
 
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -35,35 +38,32 @@ function openDB() {
         customers.createIndex('name', 'name');
         customers.createIndex('phone', 'phone');
       }
+
+      if (!d.objectStoreNames.contains('invoices')) {
+        const invoices = d.createObjectStore('invoices', {
+          keyPath: 'id',
+          autoIncrement: true
+        });
+        invoices.createIndex('customerId', 'customerId');
+        invoices.createIndex('deviceId', 'deviceId');
+        invoices.createIndex('date', 'date');
+        invoices.createIndex('invoiceNumber', 'invoiceNumber', {
+          unique: true
+        });
+      }
+
+      if (!d.objectStoreNames.contains('payments')) {
+        const payments = d.createObjectStore('payments', {
+          keyPath: 'id',
+          autoIncrement: true
+        });
+        payments.createIndex('customerId', 'customerId');
+        payments.createIndex('invoiceId', 'invoiceId');
+        payments.createIndex('date', 'date');
+        payments.createIndex('type', 'type');
+      }
     };
-    
-// مخزن فواتير الصيانة
-if (!d.objectStoreNames.contains('invoices')) {
-  const invoices = d.createObjectStore('invoices', {
-    keyPath: 'id',
-    autoIncrement: true
-  });
 
-  invoices.createIndex('customerId', 'customerId');
-  invoices.createIndex('deviceId', 'deviceId');
-  invoices.createIndex('date', 'date');
-  invoices.createIndex('invoiceNumber', 'invoiceNumber', {
-    unique: true
-  });
-}
-
-// مخزن دفعات الزبائن
-if (!d.objectStoreNames.contains('payments')) {
-  const payments = d.createObjectStore('payments', {
-    keyPath: 'id',
-    autoIncrement: true
-  });
-
-  payments.createIndex('customerId', 'customerId');
-  payments.createIndex('invoiceId', 'invoiceId');
-  payments.createIndex('date', 'date');
-  payments.createIndex('type', 'type');
-}
     req.onsuccess = async () => {
       db = req.result;
       try {
@@ -259,6 +259,7 @@ function switchTab(name) {
   if (name === 'devices') renderDevices();
   if (name === 'archive') renderArchive($('archiveSearch').value);
   if (name === 'customers') renderCustomers($('customersSearch').value);
+  if (name === 'invoices') renderInvoices();
 }
 
 document.querySelectorAll('.tab').forEach(b => {
@@ -408,7 +409,7 @@ $('intakeForm').addEventListener('submit', async e => {
         type,
         name,
         phone,
-        managerName: ''
+        managerName: type === 'shop' ? $('managerName').value.trim() : ''
       };
     }
 
@@ -555,7 +556,7 @@ $('customersSearch').addEventListener('input', e => {
   renderCustomers(e.target.value);
 });
 
-// فتح صفحة تفاصيل حساب محدد.
+// تفاصيل الحساب المالي وسجل الأجهزة.
 async function openCustomerDetails(customerId) {
   try {
     const customers = await allFrom('customers');
@@ -569,10 +570,28 @@ async function openCustomerDetails(customerId) {
     viewingCustomerId = customerId;
 
     const allDevices = await allFrom('devices');
+    const allInvoices = await allFrom('invoices');
+    const allPayments = await allFrom('payments');
 
     const customerDevices = allDevices
       .filter(d => d.customerId === customerId)
       .sort((a, b) => b.id - a.id);
+
+    const customerInvoices = allInvoices
+      .filter(i => i.customerId === customerId)
+      .sort((a, b) => b.id - a.id);
+
+    const customerPayments = allPayments
+      .filter(p => p.customerId === customerId);
+
+    const invoiceTotal = customerInvoices.reduce((s, i) => s + Number(i.total || 0), 0);
+    const allPaid = customerPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
+    const accountBalance = invoiceTotal - allPaid;
+
+    const generalPayments = customerPayments
+      .filter(p => !p.invoiceId);
+
+    const generalPaid = generalPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
 
     const deviceRows = customerDevices.length
       ? customerDevices.map(d => `
@@ -589,6 +608,25 @@ async function openCustomerDetails(customerId) {
           </article>
         `).join('')
       : '<div class="empty">لا توجد أجهزة مرتبطة بهذا الحساب حتى الآن.</div>';
+
+    const invoiceRows = customerInvoices.length
+      ? customerInvoices.map(inv => {
+          const linkedPaid = customerPayments
+            .filter(p => p.invoiceId === inv.id)
+            .reduce((s, p) => s + Number(p.amount || 0), 0);
+
+          return `
+            <article class="device-card">
+              <div>
+                <strong>${escapeHTML(inv.invoiceNumber)}</strong>
+                <small>${escapeHTML(inv.date)} · ${escapeHTML(inv.ticket || '')}</small>
+                <small>قيمة الفاتورة: ${money(inv.total)} · مدفوع: ${money(linkedPaid)}</small>
+                <small>المتبقي على الفاتورة: ${money(Number(inv.total || 0) - linkedPaid)}</small>
+              </div>
+            </article>
+          `;
+        }).join('')
+      : '<div class="empty">لا توجد فواتير لهذا الحساب.</div>';
 
     $('customerDetailsContent').innerHTML = `
       <div class="customer-profile">
@@ -619,7 +657,7 @@ async function openCustomerDetails(customerId) {
               <strong>${customer.managerName ? escapeHTML(customer.managerName) : 'غير محدد'}</strong>
             </div>
           ` : ''}
-          
+
           <div class="customer-info-item">
             <small>عدد الأجهزة</small>
             <strong>${customerDevices.length}</strong>
@@ -629,8 +667,33 @@ async function openCustomerDetails(customerId) {
 
       <div class="customer-finance-placeholder">
         <h3>الحساب المالي</h3>
-        <p>لم يتم تفعيل تسجيل الفواتير والدفعات بعد.</p>
-        <small>ستظهر هنا إجماليات الفواتير والمبالغ المدفوعة والرصيد المتبقي بعد إضافة النظام المالي.</small>
+        <div class="customer-info-grid">
+          <div class="customer-info-item">
+            <small>إجمالي الفواتير</small>
+            <strong>${money(invoiceTotal)}</strong>
+          </div>
+          <div class="customer-info-item">
+            <small>إجمالي الدفعات</small>
+            <strong>${money(allPaid)}</strong>
+          </div>
+          <div class="customer-info-item">
+            <small>الدفعات العامة غير المخصصة</small>
+            <strong>${money(generalPaid)}</strong>
+          </div>
+          <div class="customer-info-item">
+            <small>رصيد الحساب</small>
+            <strong>${money(accountBalance)}</strong>
+          </div>
+        </div>
+        <small>الدفعات العامة تخفض رصيد الحساب فقط ولا تخصم تلقائياً من أرصدة الفواتير.</small>
+      </div>
+
+      <div class="customer-devices-section">
+        <div class="section-heading">
+          <h3>فواتير الحساب</h3>
+          <span class="count">${customerInvoices.length} فاتورة</span>
+        </div>
+        <div class="device-list">${invoiceRows}</div>
       </div>
 
       <div class="customer-devices-section">
@@ -650,7 +713,6 @@ async function openCustomerDetails(customerId) {
   }
 }
 
-// العودة من التفاصيل إلى قائمة الزبائن.
 $('backToCustomers').addEventListener('click', () => {
   viewingCustomerId = null;
   switchTab('customers');
@@ -666,6 +728,452 @@ async function refreshStats() {
     ds.filter(d => d.receivedDate === localDate()).length;
 }
 
+// ===============================
+// نظام الفواتير
+// ===============================
+
+let invoicePartCounter = 0;
+let invoiceExpenseCounter = 0;
+
+function ensureInvoiceButton() {
+  const panel = $('panel-invoices');
+  if (!panel || $('newInvoiceBtn')) return;
+
+  const heading = panel.querySelector('.section-heading');
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = 'newInvoiceBtn';
+  button.className = 'secondary';
+  button.textContent = '+ إنشاء فاتورة';
+
+  if (heading) heading.appendChild(button);
+  else panel.prepend(button);
+
+  button.addEventListener('click', openInvoiceEditor);
+}
+
+function invoiceMessage(message, isError = false) {
+  const el = $('invoiceMessage');
+  if (!el) {
+    alert(message);
+    return;
+  }
+
+  el.textContent = message;
+  el.style.color = isError ? '#ff9ca5' : '#8fc7ff';
+}
+
+async function renderInvoices() {
+  ensureInvoiceButton();
+
+  const invoices = (await allFrom('invoices'))
+    .sort((a, b) => b.id - a.id);
+
+  if ($('invoiceCount')) {
+    $('invoiceCount').textContent = `${invoices.length} فاتورة`;
+  }
+
+  const list = $('invoiceList');
+  if (!list) return;
+
+  list.innerHTML = invoices.length
+    ? invoices.map(inv => `
+        <article class="device-card">
+          <div>
+            <strong>${escapeHTML(inv.invoiceNumber)} · ${escapeHTML(inv.customerName)}</strong>
+            <small>${escapeHTML(inv.ticket || '')} · ${escapeHTML(inv.date)}</small>
+            <small>قيمة الفاتورة: ${money(inv.total)}</small>
+          </div>
+          <span class="ticket">${money(inv.remaining)} متبقي</span>
+        </article>
+      `).join('')
+    : '<div class="empty">لا توجد فواتير حتى الآن.</div>';
+}
+
+function addInvoicePartRow() {
+  const container = $('invoiceParts');
+  if (!container) return;
+
+  const id = ++invoicePartCounter;
+  const row = document.createElement('div');
+  row.className = 'invoice-part-row';
+  row.dataset.partId = id;
+
+  row.innerHTML = `
+    <div class="invoice-item-title">قطعة غيار</div>
+    <label>اسم القطعة</label>
+    <input type="text" class="part-name" placeholder="اسم القطعة" required>
+    <div class="invoice-part-fields">
+      <div>
+        <label>الكمية</label>
+        <input type="number" class="part-quantity" min="1" step="1" value="1">
+      </div>
+      <div>
+        <label>سعر الشراء (داخلي)</label>
+        <input type="number" class="part-cost" min="0" step="0.01" value="0">
+      </div>
+      <div>
+        <label>سعر البيع للزبون</label>
+        <input type="number" class="part-price" min="0" step="0.01" value="0">
+      </div>
+    </div>
+    <button type="button" class="invoice-remove-btn">إزالة القطعة</button>
+  `;
+
+  container.appendChild(row);
+
+  row.querySelectorAll('input').forEach(input => {
+    input.addEventListener('input', updateInvoiceTotals);
+  });
+
+  row.querySelector('.invoice-remove-btn').addEventListener('click', () => {
+    row.remove();
+    updateInvoiceTotals();
+  });
+
+  updateInvoiceTotals();
+}
+
+function addInvoiceExpenseRow() {
+  const container = $('invoiceExpenses');
+  if (!container) return;
+
+  const id = ++invoiceExpenseCounter;
+  const row = document.createElement('div');
+  row.className = 'invoice-expense-row';
+  row.dataset.expenseId = id;
+
+  row.innerHTML = `
+    <div class="invoice-item-title">مصروف إضافي</div>
+    <label>وصف المصروف</label>
+    <input type="text" class="expense-name" placeholder="وصف المصروف" required>
+    <div class="invoice-part-fields">
+      <div>
+        <label>التكلفة عليك</label>
+        <input type="number" class="expense-cost" min="0" step="0.01" value="0">
+      </div>
+      <div>
+        <label>المبلغ على الزبون</label>
+        <input type="number" class="expense-charge" min="0" step="0.01" value="0">
+      </div>
+    </div>
+    <button type="button" class="invoice-remove-btn">إزالة المصروف</button>
+  `;
+
+  container.appendChild(row);
+
+  row.querySelectorAll('input').forEach(input => {
+    input.addEventListener('input', updateInvoiceTotals);
+  });
+
+  row.querySelector('.invoice-remove-btn').addEventListener('click', () => {
+    row.remove();
+    updateInvoiceTotals();
+  });
+
+  updateInvoiceTotals();
+}
+
+function numericValue(element) {
+  return Math.max(0, Number(element?.value || 0));
+}
+
+function collectInvoiceParts() {
+  return [...document.querySelectorAll('#invoiceParts .invoice-part-row')]
+    .map(row => {
+      const name = row.querySelector('.part-name').value.trim();
+      const quantity = Math.max(1, Number(row.querySelector('.part-quantity').value || 1));
+      const unitCost = numericValue(row.querySelector('.part-cost'));
+      const unitPrice = numericValue(row.querySelector('.part-price'));
+
+      return {
+        name,
+        quantity,
+        unitCost,
+        unitPrice,
+        totalCost: quantity * unitCost,
+        totalPrice: quantity * unitPrice
+      };
+    });
+}
+
+function collectInvoiceExpenses() {
+  return [...document.querySelectorAll('#invoiceExpenses .invoice-expense-row')]
+    .map(row => {
+      const name = row.querySelector('.expense-name').value.trim();
+      const cost = numericValue(row.querySelector('.expense-cost'));
+      const charge = numericValue(row.querySelector('.expense-charge'));
+
+      return { name, cost, charge };
+    });
+}
+
+function calculateInvoice() {
+  const parts = collectInvoiceParts();
+  const expenses = collectInvoiceExpenses();
+  const labor = numericValue($('invoiceLabor'));
+
+  const totalCostParts = parts.reduce((s, p) => s + p.totalCost, 0);
+  const totalPriceParts = parts.reduce((s, p) => s + p.totalPrice, 0);
+  const totalCostExpenses = expenses.reduce((s, x) => s + x.cost, 0);
+  const totalChargeExpenses = expenses.reduce((s, x) => s + x.charge, 0);
+
+  const totalCost = totalCostParts + totalCostExpenses;
+  const total = labor + totalPriceParts + totalChargeExpenses;
+  const profit = total - totalCost;
+  const paid = numericValue($('invoicePaid'));
+  const remaining = total - paid;
+
+  return {
+    parts,
+    expenses,
+    labor,
+    totalCostParts,
+    totalCostExpenses,
+    totalCost,
+    total,
+    profit,
+    paid,
+    remaining
+  };
+}
+
+function updateInvoiceTotals() {
+  const values = calculateInvoice();
+
+  const set = (id, value) => {
+    if ($(id)) $(id).textContent = money(value);
+  };
+
+  set('invoiceCostParts', values.totalCostParts);
+  set('invoiceCostExpenses', values.totalCostExpenses);
+  set('invoiceTotalCost', values.totalCost);
+  set('invoiceTotal', values.total);
+  set('invoiceProfit', values.profit);
+  set('invoiceRemaining', values.remaining);
+
+  if ($('invoicePaid')) {
+    $('invoicePaid').max = values.total;
+  }
+}
+
+async function openInvoiceEditor() {
+  const form = $('invoiceForm');
+  if (!form) {
+    alert('لم يتم العثور على نموذج الفاتورة في الصفحة.');
+    return;
+  }
+
+  form.reset();
+
+  if ($('invoiceParts')) $('invoiceParts').innerHTML = '';
+  if ($('invoiceExpenses')) $('invoiceExpenses').innerHTML = '';
+
+  invoicePartCounter = 0;
+  invoiceExpenseCounter = 0;
+
+  const devices = (await allFrom('devices')).sort((a, b) => b.id - a.id);
+  const select = $('invoiceDevice');
+
+  if (!select) return;
+
+  select.innerHTML = '<option value="">اختر الجهاز</option>' +
+    devices.map(d => `
+      <option value="${d.id}">
+        ${escapeHTML(d.ticket)} · ${escapeHTML(d.customerName)} · ${escapeHTML(d.brand)} ${escapeHTML(d.model)}
+      </option>
+    `).join('');
+
+  if ($('invoiceDate')) {
+    $('invoiceDate').textContent = localDate();
+  }
+
+  if ($('invoiceMessage')) $('invoiceMessage').textContent = '';
+
+  updateInvoiceDeviceInfo();
+
+  switchTab('invoice-editor');
+}
+
+function updateInvoiceDeviceInfo() {
+  const select = $('invoiceDevice');
+  if (!select) return;
+
+  const id = Number(select.value);
+  const option = select.selectedOptions[0];
+
+  const updateText = (elementId, value) => {
+    if ($(elementId)) $(elementId).textContent = value;
+  };
+
+  if (!id) {
+    updateText('invoiceCustomer', 'لم يتم اختيار زبون');
+    updateText('invoiceTicket', '—');
+    updateText('invoiceDeviceInfo', '—');
+    return;
+  }
+
+  allFrom('devices').then(devices => {
+    const device = devices.find(d => d.id === id);
+    if (!device) return;
+
+    updateText('invoiceCustomer', device.customerName || '—');
+    updateText('invoiceTicket', device.ticket || '—');
+    updateText('invoiceDeviceInfo', `${device.brand || ''} ${device.model || ''}`.trim());
+    updateText('invoiceDate', localDate());
+  });
+}
+
+async function saveInvoiceRecord(event) {
+  event.preventDefault();
+
+  try {
+    const deviceId = Number($('invoiceDevice')?.value || 0);
+    if (!deviceId) {
+      invoiceMessage('يرجى اختيار الجهاز أولاً.', true);
+      return;
+    }
+
+    const devices = await allFrom('devices');
+    const device = devices.find(d => d.id === deviceId);
+
+    if (!device) {
+      invoiceMessage('الجهاز المحدد غير موجود.', true);
+      return;
+    }
+
+    if (!device.customerId) {
+      invoiceMessage('هذا الجهاز غير مرتبط بحساب زبون.', true);
+      return;
+    }
+
+    const values = calculateInvoice();
+
+    if (values.parts.some(p => !p.name)) {
+      invoiceMessage('يرجى إدخال اسم كل قطعة تمت إضافتها.', true);
+      return;
+    }
+
+    if (values.expenses.some(x => !x.name)) {
+      invoiceMessage('يرجى إدخال وصف كل مصروف تمت إضافته.', true);
+      return;
+    }
+
+    if (values.paid > values.total) {
+      invoiceMessage('المبلغ المدفوع لا يمكن أن يكون أكبر من إجمالي الفاتورة.', true);
+      return;
+    }
+
+    const invoices = await allFrom('invoices');
+    const maxNumber = invoices.reduce((max, inv) => {
+      const n = Number(String(inv.invoiceNumber || '').replace('INV-', ''));
+      return Math.max(max, n || 0);
+    }, 0);
+
+    const invoiceNumber = 'INV-' + String(maxNumber + 1).padStart(4, '0');
+
+    const invoice = {
+      invoiceNumber,
+      customerId: device.customerId,
+      deviceId: device.id,
+      ticket: device.ticket,
+      customerName: device.customerName,
+      customerType: device.customerType,
+      deviceBrand: device.brand,
+      deviceModel: device.model,
+      date: localDate(),
+      labor: values.labor,
+      parts: values.parts,
+      expenses: values.expenses,
+      totalCostParts: values.totalCostParts,
+      totalCostExpenses: values.totalCostExpenses,
+      totalCost: values.totalCost,
+      total: values.total,
+      profit: values.profit,
+      paid: values.paid,
+      remaining: values.remaining,
+      notes: $('invoiceNotes')?.value.trim() || '',
+      createdAt: new Date().toISOString()
+    };
+
+    // حفظ الفاتورة والدفعة الأولى ضمن معاملة واحدة.
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(['invoices', 'payments'], 'readwrite');
+      const invoiceStore = tx.objectStore('invoices');
+      const paymentStore = tx.objectStore('payments');
+
+      const addInvoice = invoiceStore.add(invoice);
+
+      addInvoice.onsuccess = () => {
+        const invoiceId = addInvoice.result;
+
+        if (values.paid > 0) {
+          paymentStore.add({
+            customerId: device.customerId,
+            invoiceId,
+            invoiceNumber,
+            amount: values.paid,
+            date: localDate(),
+            type: 'invoice',
+            note: 'دفعة عند إصدار الفاتورة',
+            createdAt: new Date().toISOString()
+          });
+        }
+      };
+
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('Invoice transaction aborted'));
+    });
+
+    invoiceMessage(`تم حفظ الفاتورة ${invoiceNumber} بنجاح.`);
+
+    await renderInvoices();
+
+    if (viewingCustomerId) {
+      await openCustomerDetails(viewingCustomerId);
+    } else {
+      switchTab('invoices');
+    }
+
+  } catch (err) {
+    console.error(err);
+    invoiceMessage('تعذر حفظ الفاتورة. لم يتم اعتماد العملية.', true);
+  }
+}
+
+// أزرار الفواتير وإضافة البنود.
+if ($('addInvoicePart')) {
+  $('addInvoicePart').addEventListener('click', addInvoicePartRow);
+}
+
+if ($('addInvoiceExpense')) {
+  $('addInvoiceExpense').addEventListener('click', addInvoiceExpenseRow);
+}
+
+if ($('invoiceLabor')) {
+  $('invoiceLabor').addEventListener('input', updateInvoiceTotals);
+}
+
+if ($('invoicePaid')) {
+  $('invoicePaid').addEventListener('input', updateInvoiceTotals);
+}
+
+if ($('invoiceDevice')) {
+  $('invoiceDevice').addEventListener('change', updateInvoiceDeviceInfo);
+}
+
+if ($('invoiceForm')) {
+  $('invoiceForm').addEventListener('submit', saveInvoiceRecord);
+}
+
+if ($('cancelInvoice')) {
+  $('cancelInvoice').addEventListener('click', () => {
+    switchTab('invoices');
+  });
+}
+
 async function start() {
   db = await openDB();
 
@@ -675,6 +1183,7 @@ async function start() {
     month: 'long'
   });
 
+  ensureInvoiceButton();
   await refreshStats();
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {

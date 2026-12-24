@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -13,7 +12,10 @@
 <body>
   <header class="topbar">
     <img class="brand-logo" src="logo.png" alt="شعار AL Saker Telecom">
-    <div class="brand-copy"><strong>AL Saker Telecom</strong><small>إدارة مركز الصيانة</small></div>
+    <div class="brand-copy">
+      <strong>AL Saker Telecom</strong>
+      <small>إدارة مركز الصيانة</small>
+    </div>
     <span class="offline-pill"><i></i> محلي</span>
   </header>
 
@@ -28,8 +30,14 @@
     </section>
 
     <section class="stats">
-      <article class="stat"><span>أجهزة قيد المتابعة</span><b id="deviceCount">0</b></article>
-      <article class="stat"><span>أجهزة مستلمة اليوم</span><b id="todayCount">0</b></article>
+      <article class="stat">
+        <span>أجهزة قيد المتابعة</span>
+        <b id="deviceCount">0</b>
+      </article>
+      <article class="stat">
+        <span>أجهزة مستلمة اليوم</span>
+        <b id="todayCount">0</b>
+      </article>
     </section>
 
     <nav class="tabs" aria-label="أقسام البرنامج">
@@ -37,19 +45,29 @@
       <button class="tab" data-tab="devices">الأجهزة</button>
       <button class="tab" data-tab="archive">الأرشفة</button>
       <button class="tab" data-tab="customers">الزبائن</button>
+      <button class="tab" data-tab="invoices">الفواتير</button>
     </nav>
 
     <section class="panel active" id="panel-intake">
       <div class="section-heading">
-        <div><p class="eyebrow">بطاقة جديدة</p><h2>استلام جهاز</h2></div>
+        <div>
+          <p class="eyebrow">بطاقة جديدة</p>
+          <h2>استلام جهاز</h2>
+        </div>
         <span class="step">01 / 02</span>
       </div>
 
       <form id="intakeForm">
         <label>نوع الزبون</label>
         <div class="choice-row">
-          <label class="choice"><input type="radio" name="customerType" value="individual" checked> زبون عادي</label>
-          <label class="choice"><input type="radio" name="customerType" value="shop"> صاحب محل</label>
+          <label class="choice">
+            <input type="radio" name="customerType" value="individual" checked>
+            زبون عادي
+          </label>
+          <label class="choice">
+            <input type="radio" name="customerType" value="shop">
+            صاحب محل
+          </label>
         </div>
 
         <div class="customer-picker">
@@ -111,7 +129,10 @@
 
     <section class="panel" id="panel-devices">
       <div class="section-heading">
-        <div><p class="eyebrow">متابعة العمل</p><h2>الأجهزة المستلمة</h2></div>
+        <div>
+          <p class="eyebrow">متابعة العمل</p>
+          <h2>الأجهزة المستلمة</h2>
+        </div>
         <span class="count" id="listCount">0 جهاز</span>
       </div>
       <div id="deviceList" class="device-list">
@@ -121,7 +142,10 @@
 
     <section class="panel" id="panel-archive">
       <div class="section-heading">
-        <div><p class="eyebrow">البحث والاسترجاع</p><h2>الأرشفة</h2></div>
+        <div>
+          <p class="eyebrow">البحث والاسترجاع</p>
+          <h2>الأرشفة</h2>
+        </div>
       </div>
       <label for="archiveSearch">ابحث باسم الزبون أو المحل أو رقم الهاتف أو رقم الصيانة</label>
       <input id="archiveSearch" placeholder="اكتب كلمة البحث...">
@@ -132,7 +156,10 @@
 
     <section class="panel" id="panel-customers">
       <div class="section-heading">
-        <div><p class="eyebrow">قاعدة الزبائن</p><h2>الزبائن وأصحاب المحلات</h2></div>
+        <div>
+          <p class="eyebrow">قاعدة الزبائن</p>
+          <h2>الزبائن وأصحاب المحلات</h2>
+        </div>
         <span class="count" id="customerCount">0 حساب</span>
       </div>
       <label for="customersSearch">ابحث بالاسم أو الهاتف</label>
@@ -142,19 +169,161 @@
       </div>
     </section>
 
-    <!-- صفحة تفاصيل حساب الزبون -->
     <section class="panel" id="panel-customer-details">
       <div class="section-heading">
         <div>
           <p class="eyebrow">ملف الزبون</p>
           <h2>تفاصيل الحساب</h2>
         </div>
-        <button type="button" class="secondary back-customers-btn" id="backToCustomers">← العودة للزبائن</button>
+        <button type="button" class="secondary back-customers-btn" id="backToCustomers">
+          ← العودة للزبائن
+        </button>
       </div>
-
       <div id="customerDetailsContent">
         <div class="empty">اختر حساباً من قائمة الزبائن لعرض تفاصيله.</div>
       </div>
+    </section>
+
+    <!-- قسم الفواتير -->
+    <section class="panel" id="panel-invoices">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">الإدارة المالية</p>
+          <h2>فواتير الصيانة</h2>
+        </div>
+        <span class="count" id="invoiceCount">0 فاتورة</span>
+      </div>
+
+      <div class="customer-finance-placeholder">
+        <h3>إدارة الفواتير</h3>
+        <p>من هنا ستتمكن من إنشاء فواتير الصيانة ومراجعة الفواتير السابقة.</p>
+        <small>
+          إنشاء الفاتورة يدوي، ولن تصدر فاتورة تلقائياً عند تغيير حالة الجهاز.
+        </small>
+      </div>
+
+      <div class="section-heading invoice-heading">
+        <h3>الفواتير المسجلة</h3>
+        <span class="count">السجل المالي</span>
+      </div>
+
+      <div id="invoiceList" class="device-list">
+        <div class="empty">لا توجد فواتير مسجلة حتى الآن.</div>
+      </div>
+    </section>
+
+    <!-- واجهة إنشاء فاتورة جديدة -->
+    <section class="panel" id="panel-invoice-editor">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">إصدار فاتورة</p>
+          <h2>فاتورة صيانة جديدة</h2>
+        </div>
+        <button type="button" class="secondary" id="cancelInvoice">إلغاء</button>
+      </div>
+
+      <form id="invoiceForm">
+        <div class="customer-profile">
+          <h3>بيانات الزبون والجهاز</h3>
+
+          <label for="invoiceDevice">اختر الجهاز</label>
+          <select id="invoiceDevice" required>
+            <option value="">اختر جهازاً من الأجهزة المسجلة</option>
+          </select>
+
+          <div class="customer-info-grid">
+            <div class="customer-info-item">
+              <small>الزبون</small>
+              <strong id="invoiceCustomerName">—</strong>
+            </div>
+            <div class="customer-info-item">
+              <small>رقم الصيانة</small>
+              <strong id="invoiceTicket">—</strong>
+            </div>
+            <div class="customer-info-item">
+              <small>الجهاز</small>
+              <strong id="invoiceDeviceName">—</strong>
+            </div>
+            <div class="customer-info-item">
+              <small>التاريخ</small>
+              <strong id="invoiceDate">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="invoice-section">
+          <h3>أجور الصيانة</h3>
+          <label for="invoiceLabor">أجور الصيانة</label>
+          <input id="invoiceLabor" type="number" min="0" step="any" value="0">
+        </div>
+
+        <div class="invoice-section">
+          <div class="section-heading">
+            <h3>قطع الغيار</h3>
+            <button type="button" class="secondary" id="addInvoicePart">+ إضافة قطعة</button>
+          </div>
+
+          <div id="invoiceParts">
+            <div class="empty">لم تتم إضافة قطع غيار بعد.</div>
+          </div>
+        </div>
+
+        <div class="invoice-section">
+          <div class="section-heading">
+            <h3>مصاريف إضافية</h3>
+            <button type="button" class="secondary" id="addInvoiceExpense">+ إضافة مصروف</button>
+          </div>
+
+          <div id="invoiceExpenses">
+            <div class="empty">لم تتم إضافة مصاريف إضافية.</div>
+          </div>
+        </div>
+
+        <div class="invoice-totals">
+          <h3>ملخص الفاتورة الداخلي</h3>
+
+          <div class="invoice-total-row">
+            <span>تكلفة القطع عليك</span>
+            <strong id="invoiceCostParts">0</strong>
+          </div>
+          <div class="invoice-total-row">
+            <span>تكلفة المصاريف عليك</span>
+            <strong id="invoiceCostExpenses">0</strong>
+          </div>
+          <div class="invoice-total-row">
+            <span>إجمالي التكلفة</span>
+            <strong id="invoiceTotalCost">0</strong>
+          </div>
+          <div class="invoice-total-row">
+            <span>إجمالي الفاتورة للزبون</span>
+            <strong id="invoiceTotal">0</strong>
+          </div>
+          <div class="invoice-total-row">
+            <span>الربح المتوقع</span>
+            <strong id="invoiceProfit">0</strong>
+          </div>
+        </div>
+
+        <div class="invoice-section">
+          <h3>المبلغ المقبوض عند إصدار الفاتورة</h3>
+          <label for="invoicePaid">المبلغ المدفوع</label>
+          <input id="invoicePaid" type="number" min="0" step="any" value="0">
+          <div class="invoice-total-row">
+            <span>المبلغ المتبقي</span>
+            <strong id="invoiceRemaining">0</strong>
+          </div>
+        </div>
+
+        <label for="invoiceNotes">ملاحظات الفاتورة (اختياري)</label>
+        <textarea id="invoiceNotes" rows="3" placeholder="ملاحظات إضافية..."></textarea>
+
+        <div class="invoice-warning">
+          سعر شراء القطع والتكاليف الداخلية والربح معلومات خاصة بالمركز،
+          ولن تظهر في نسخة فاتورة الزبون.
+        </div>
+
+        <button class="primary" type="submit">حفظ الفاتورة <span>←</span></button>
+      </form>
     </section>
   </main>
 

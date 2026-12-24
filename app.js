@@ -1138,8 +1138,11 @@ async function saveInvoiceRecord(event) {
     }
 
   } catch (err) {
-    console.error(err);
-    invoiceMessage('تعذر حفظ الفاتورة. لم يتم اعتماد العملية.', true);
+  console.error('Invoice save error:', err);
+  invoiceMessage(
+    'خطأ: ' + (err.name || 'Unknown') + ' - ' + (err.message || 'لا توجد تفاصيل'),
+    true
+  );
   }
 }
 

@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -15,26 +16,42 @@
     <div class="brand-copy"><strong>AL Saker Telecom</strong><small>إدارة مركز الصيانة</small></div>
     <span class="offline-pill"><i></i> محلي</span>
   </header>
+
   <main>
     <section class="welcome">
-      <div><p class="eyebrow">لوحة التحكم</p><h1>أهلاً بك 👋</h1><p class="muted">ابدأ بتسجيل جهاز جديد أو راجع أعمال المركز.</p></div>
+      <div>
+        <p class="eyebrow">لوحة التحكم</p>
+        <h1>أهلاً بك 👋</h1>
+        <p class="muted">ابدأ بتسجيل جهاز جديد أو راجع أعمال المركز.</p>
+      </div>
       <div class="date-chip" id="todayLabel"></div>
     </section>
+
     <section class="stats">
       <article class="stat"><span>أجهزة قيد المتابعة</span><b id="deviceCount">0</b></article>
       <article class="stat"><span>أجهزة مستلمة اليوم</span><b id="todayCount">0</b></article>
     </section>
+
     <nav class="tabs" aria-label="أقسام البرنامج">
       <button class="tab active" data-tab="intake">استلام جهاز</button>
       <button class="tab" data-tab="devices">الأجهزة</button>
       <button class="tab" data-tab="archive">الأرشفة</button>
       <button class="tab" data-tab="customers">الزبائن</button>
     </nav>
+
     <section class="panel active" id="panel-intake">
-      <div class="section-heading"><div><p class="eyebrow">بطاقة جديدة</p><h2>استلام جهاز</h2></div><span class="step">01 / 02</span></div>
+      <div class="section-heading">
+        <div><p class="eyebrow">بطاقة جديدة</p><h2>استلام جهاز</h2></div>
+        <span class="step">01 / 02</span>
+      </div>
+
       <form id="intakeForm">
         <label>نوع الزبون</label>
-        <div class="choice-row"><label class="choice"><input type="radio" name="customerType" value="individual" checked> زبون عادي</label><label class="choice"><input type="radio" name="customerType" value="shop"> صاحب محل</label></div>
+        <div class="choice-row">
+          <label class="choice"><input type="radio" name="customerType" value="individual" checked> زبون عادي</label>
+          <label class="choice"><input type="radio" name="customerType" value="shop"> صاحب محل</label>
+        </div>
+
         <div class="customer-picker">
           <label for="customerSearch">ابحث عن زبون مسجل</label>
           <input id="customerSearch" placeholder="اكتب الاسم أو رقم الهاتف أو اسم المحل..." autocomplete="off">
@@ -42,42 +59,105 @@
           <div id="selectedCustomer" class="selected-customer hidden"></div>
           <button type="button" class="secondary" id="newCustomerBtn">+ إضافة زبون جديد</button>
         </div>
+
         <div id="newCustomerFields" class="hidden">
           <div id="individualFields">
-            <label for="customerName">اسم الزبون</label><input id="customerName" autocomplete="name" placeholder="اكتب اسم الزبون">
-            <label for="customerPhone">رقم الهاتف <small>(إلزامي)</small></label><input id="customerPhone" inputmode="tel" placeholder="رقم هاتف الزبون">
+            <label for="customerName">اسم الزبون</label>
+            <input id="customerName" autocomplete="name" placeholder="اكتب اسم الزبون">
+            <label for="customerPhone">رقم الهاتف <small>(إلزامي)</small></label>
+            <input id="customerPhone" inputmode="tel" placeholder="رقم هاتف الزبون">
           </div>
+
           <div id="shopFields" class="hidden">
-            <label for="shopName">اسم المحل</label><input id="shopName" placeholder="اكتب اسم المحل">
-            <label for="managerName">اسم المسؤول (اختياري)</label><input id="managerName" placeholder="اسم المسؤول">
+            <label for="shopName">اسم المحل</label>
+            <input id="shopName" placeholder="اكتب اسم المحل">
+            <label for="managerName">اسم المسؤول (اختياري)</label>
+            <input id="managerName" placeholder="اسم المسؤول">
           </div>
         </div>
+
         <label for="brand">براند الهاتف</label>
-        <select id="brand" required><option value="">اختر البراند</option><option>Samsung</option><option>Apple</option><option>Xiaomi</option><option>Redmi</option><option>Poco</option><option>Huawei</option><option>Honor</option><option>Oppo</option><option>Realme</option><option>Infinix</option><option>Tecno</option><option>Vivo</option><option>Other</option></select>
-        <label for="model">موديل الجهاز بالتحديد</label><input id="model" placeholder="مثال: Samsung Galaxy A55 5G" required>
+        <select id="brand" required>
+          <option value="">اختر البراند</option>
+          <option>Samsung</option><option>Apple</option><option>Xiaomi</option>
+          <option>Redmi</option><option>Poco</option><option>Huawei</option>
+          <option>Honor</option><option>Oppo</option><option>Realme</option>
+          <option>Infinix</option><option>Tecno</option><option>Vivo</option>
+          <option>Other</option>
+        </select>
+
+        <label for="model">موديل الجهاز بالتحديد</label>
+        <input id="model" placeholder="مثال: Samsung Galaxy A55 5G" required>
+
         <label>ملاحظات الاستلام <small>(يمكن اختيار أكثر من خيار)</small></label>
-        <div class="check-grid"><label class="check"><input type="checkbox" name="condition" value="شحن"> شحن</label><label class="check"><input type="checkbox" name="condition" value="شاشة"> شاشة</label><label class="check"><input type="checkbox" name="condition" value="مطفي"> مطفي</label><label class="check"><input type="checkbox" id="otherCheck" name="condition" value="غير ذلك"> غير ذلك</label></div>
-        <div id="otherNoteWrap" class="hidden"><label for="otherNote">تفاصيل إضافية</label><textarea id="otherNote" rows="3" placeholder="اكتب ملاحظات الاستلام"></textarea></div>
+        <div class="check-grid">
+          <label class="check"><input type="checkbox" name="condition" value="شحن"> شحن</label>
+          <label class="check"><input type="checkbox" name="condition" value="شاشة"> شاشة</label>
+          <label class="check"><input type="checkbox" name="condition" value="مطفي"> مطفي</label>
+          <label class="check"><input type="checkbox" id="otherCheck" name="condition" value="غير ذلك"> غير ذلك</label>
+        </div>
+
+        <div id="otherNoteWrap" class="hidden">
+          <label for="otherNote">تفاصيل إضافية</label>
+          <textarea id="otherNote" rows="3" placeholder="اكتب ملاحظات الاستلام"></textarea>
+        </div>
+
         <button class="primary" type="submit">حفظ الاستلام <span>←</span></button>
       </form>
+
       <p class="form-note">سيُنشأ رقم صيانة تلقائي ويُحفظ السجل على هذا الجهاز.</p>
       <div id="formMessage" class="message" role="status"></div>
     </section>
+
     <section class="panel" id="panel-devices">
-      <div class="section-heading"><div><p class="eyebrow">متابعة العمل</p><h2>الأجهزة المستلمة</h2></div><span class="count" id="listCount">0 جهاز</span></div>
-      <div id="deviceList" class="device-list"><div class="empty">لا توجد أجهزة مسجلة حتى الآن.</div></div>
+      <div class="section-heading">
+        <div><p class="eyebrow">متابعة العمل</p><h2>الأجهزة المستلمة</h2></div>
+        <span class="count" id="listCount">0 جهاز</span>
+      </div>
+      <div id="deviceList" class="device-list">
+        <div class="empty">لا توجد أجهزة مسجلة حتى الآن.</div>
+      </div>
     </section>
+
     <section class="panel" id="panel-archive">
-      <div class="section-heading"><div><p class="eyebrow">البحث والاسترجاع</p><h2>الأرشفة</h2></div></div>
-      <label for="archiveSearch">ابحث باسم الزبون أو المحل أو رقم الهاتف أو رقم الصيانة</label><input id="archiveSearch" placeholder="اكتب كلمة البحث...">
-      <div id="archiveList" class="device-list"><div class="empty">اكتب في مربع البحث لعرض النتائج.</div></div>
+      <div class="section-heading">
+        <div><p class="eyebrow">البحث والاسترجاع</p><h2>الأرشفة</h2></div>
+      </div>
+      <label for="archiveSearch">ابحث باسم الزبون أو المحل أو رقم الهاتف أو رقم الصيانة</label>
+      <input id="archiveSearch" placeholder="اكتب كلمة البحث...">
+      <div id="archiveList" class="device-list">
+        <div class="empty">اكتب في مربع البحث لعرض النتائج.</div>
+      </div>
     </section>
+
     <section class="panel" id="panel-customers">
-      <div class="section-heading"><div><p class="eyebrow">قاعدة الزبائن</p><h2>الزبائن وأصحاب المحلات</h2></div><span class="count" id="customerCount">0 حساب</span></div>
-      <label for="customersSearch">ابحث بالاسم أو الهاتف</label><input id="customersSearch" placeholder="اسم الزبون أو المحل أو رقم الهاتف...">
-      <div id="customersList" class="device-list"><div class="empty">لا توجد حسابات بعد.</div></div>
+      <div class="section-heading">
+        <div><p class="eyebrow">قاعدة الزبائن</p><h2>الزبائن وأصحاب المحلات</h2></div>
+        <span class="count" id="customerCount">0 حساب</span>
+      </div>
+      <label for="customersSearch">ابحث بالاسم أو الهاتف</label>
+      <input id="customersSearch" placeholder="اسم الزبون أو المحل أو رقم الهاتف...">
+      <div id="customersList" class="device-list">
+        <div class="empty">لا توجد حسابات بعد.</div>
+      </div>
+    </section>
+
+    <!-- صفحة تفاصيل حساب الزبون -->
+    <section class="panel" id="panel-customer-details">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">ملف الزبون</p>
+          <h2>تفاصيل الحساب</h2>
+        </div>
+        <button type="button" class="secondary back-customers-btn" id="backToCustomers">← العودة للزبائن</button>
+      </div>
+
+      <div id="customerDetailsContent">
+        <div class="empty">اختر حساباً من قائمة الزبائن لعرض تفاصيله.</div>
+      </div>
     </section>
   </main>
+
   <footer>AL Saker Telecom <span>•</span> الإصدار التجريبي الأول</footer>
   <script src="app.js"></script>
 </body>

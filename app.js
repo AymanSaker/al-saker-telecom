@@ -1139,8 +1139,16 @@ async function saveInvoiceRecord(event) {
 
   } catch (err) {
   console.error('Invoice save error:', err);
+
+  const stores = db
+    ? Array.from(db.objectStoreNames).join(', ')
+    : 'قاعدة البيانات غير مفتوحة';
+
   invoiceMessage(
-    'خطأ: ' + (err.name || 'Unknown') + ' - ' + (err.message || 'لا توجد تفاصيل'),
+    'الخطأ: ' + err.name +
+    '\nالتفاصيل: ' + err.message +
+    '\nإصدار قاعدة البيانات: ' + (db?.version || 'غير معروف') +
+    '\nالمخازن الموجودة: ' + stores,
     true
   );
   }

@@ -686,6 +686,36 @@ async function openCustomerDetails(customerId) {
           </div>
         </div>
         <small>الدفعات العامة تخفض رصيد الحساب فقط ولا تخصم تلقائياً من أرصدة الفواتير.</small>
+        <div class="customer-info-grid" style="margin-top:15px">
+  <div class="customer-info-item">
+    <label>مبلغ الدفعة</label>
+    <input id="customerPaymentAmount" type="number" min="0.01" step="0.01" placeholder="أدخل المبلغ">
+  </div>
+
+  <div class="customer-info-item">
+    <label>تاريخ الدفعة</label>
+    <input id="customerPaymentDate" type="date" value="${localDate()}">
+  </div>
+</div>
+
+<div class="customer-info-item" style="margin-top:10px">
+  <label>تخصيص الدفعة</label>
+  <select id="customerPaymentInvoice">
+    <option value="">دفعة عامة لحساب الزبون</option>
+    ${customerInvoices.map(inv => `
+      <option value="${inv.id}">${escapeHTML(inv.invoiceNumber)} - ${money(inv.total)}</option>
+    `).join('')}
+  </select>
+</div>
+
+<div class="customer-info-item" style="margin-top:10px">
+  <label>ملاحظات</label>
+  <input id="customerPaymentNote" type="text" placeholder="ملاحظات اختيارية">
+</div>
+
+<button class="primary-btn" type="button" onclick="saveCustomerPayment()">
+  تسجيل الدفعة
+</button>
       </div>
 
       <div class="customer-devices-section">

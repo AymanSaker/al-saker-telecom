@@ -1242,3 +1242,91 @@ start().catch(err => {
     (err.message || String(err))
   );
 });
+async function saveCustomerPayment() {
+  try {
+    if (!viewingCustomerId) {
+      alert('لم يتم تحديد حساب الزبون.');
+      return;
+    }
+
+    const amount = Number($('customerPaymentAmount')?.value || 0);
+    const date = $('customerPaymentDate')?.value;
+    const invoiceValue = $('customerPaymentInvoice')?.value || '';
+    const note = $('customerPaymentNote')?.value.trim() || '';
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      alert('يرجى إدخال مبلغ صحيح.');
+      return;
+    }
+
+    if (!date) {
+      alert('يرجى تحديد تاريخ الدفعة.');
+      return;
+    }
+
+    let invoiceId = null;
+    let invoiceNumber = '';
+
+    if (invoiceValue) {
+      invoiceId = Number(invoiceValue);
+
+      const invoices = await allFrom('invoices');
+      const invoice = invoices.find(
+        inv => inv.id === invoiceId &&
+               inv.customerId === viewingCustomerId
+      );
+
+      if (!invoice) {
+        alert('الفاتورة المحددة غير موجودة.');
+        return;
+      }
+
+      const payments = await allFrom('payments');
+
+      const linkedPaid = payments
+        .filter(p => p.invoiceId === invoiceId)
+        .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+      const remaining = Number(invoice.total || 0) - linkedPaid;
+
+      if (remaining <= 0) {
+        alert('هذه الفاتورة مسددة بالكامل.');
+        return;
+      }
+
+      if (amount > remaining) {
+        alert('المبلغ أكبر من المتبقي على الفاتورة: ' + money(remaining));
+        return;
+      }
+
+      invoiceNumber = invoice.invoiceNumber;
+    }
+
+    const tx = db.transaction('payments', 'readwrite');
+
+    tx.objectStore('payments').add({
+      customerId: viewingCustomerId,
+      invoiceId,
+      invoiceNumber,
+      amount,
+      date,
+      type: invoiceId ? 'invoice' : 'general',
+      note,
+      createdAt: new Date().toISOString()
+    });
+
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('Payment transaction aborted'));
+    });
+
+    alert('تم تسجيل الدفعة بنجاح.');
+
+    await openCustomerDetails(viewingCustomerId);
+
+  } catch (err) {
+    console.error('Payment save error:', err);
+    alert('تعذر تسجيل الدفعة: ' + err.message);
+  }
+}

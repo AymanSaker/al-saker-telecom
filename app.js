@@ -1,6 +1,6 @@
 
 const DB_NAME = 'alSakerTelecom';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 let db;
 let selectedCustomer = null;
